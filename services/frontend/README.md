@@ -1,6 +1,6 @@
 # Vlad Mesh — Personal Site
 
-Portfolio built with [Astro](https://astro.build/) + Tailwind + MDX. Russian and English versions live side by side under `/ru/*` and `/en/*` routes. Контент (опыт, проекты, навыки, отзывы, контакты, резюме) теперь подтягивается из backend API `/api/v1/profile/full`.
+Portfolio built with [Astro](https://astro.build/) + Tailwind + MDX. Russian and English versions live side by side under `/ru/*` and `/en/*` routes. The content (experience, projects, skills, testimonials, contacts, CV) is loaded from the backend API `/api/v1/profile/full`.
 
 ## Requirements
 
@@ -49,10 +49,10 @@ site/
 
 ## Content workflow
 
-- Основной контент (опыт, проекты, навыки, отзывы, контакты, резюме) приходит из backend API. Обновляйте данные через БД/миграции сидов в `services/backend`.
-- Case studies (MDX) остаются в `src/content/{ru|en}/projects/*.mdx` и отвечают только за развернутые кейсы.
-- Обновляйте резюме в `public/cv/cv_ru.pdf` и `public/cv/cv_en.pdf` или меняйте пути в БД.
-- OG изображения лежат в `public/og/`.
+- The main content (experience, projects, skills, testimonials, contacts, CV) comes from the backend API. Update it through the database or the seed migrations in `services/backend`.
+- Case studies (MDX) stay in `src/content/{ru|en}/projects/*.mdx` and only hold the full write-ups.
+- Update the CV in `public/cv/cv_ru.pdf` and `public/cv/cv_en.pdf`, or change the paths in the database.
+- OG images live in `public/og/`.
 
 ## Deployment
 

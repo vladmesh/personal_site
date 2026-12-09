@@ -1,52 +1,52 @@
-# Personal Site - Microservices Architecture
+# Personal Site
 
-Персональный сайт-визитка на микросервисной архитектуре с разделением на frontend (Astro) и backend (FastAPI).
+A personal portfolio site split into a frontend (Astro) and a backend (FastAPI), deployed as a small Docker Compose stack.
 
-## Архитектура
+## Layout
 
 ```
 personal_site/
-├── infra/              # Инфраструктура
+├── infra/              # Infrastructure
 │   ├── docker-compose.yml        # Base compose (dev/local build)
 │   ├── docker-compose.dev.yml    # Development override
 │   ├── docker-compose.prod.yml   # Standalone production stack (ghcr images + Caddy on 80/443)
 │   ├── docker-compose.tunnel.yml # Production stack behind a Cloudflare Tunnel (what deploy.yml ships)
-│   ├── configs/                  # Конфигурации (Caddy)
-│   └── scripts/                  # Скрипты (init-db.sh)
+│   ├── configs/                  # Configuration (Caddy)
+│   └── scripts/                  # Scripts (init-db.sh)
 ├── services/
-│   ├── frontend/       # Astro статический сайт
+│   ├── frontend/       # Astro site
 │   └── backend/        # FastAPI + SQLAlchemy + Alembic
-├── docs/               # Документация
-└── shared/             # Общие ресурсы (OpenAPI specs)
+├── docs/               # Documentation
+└── shared/             # Shared resources (OpenAPI specs)
 ```
 
-## Быстрый старт
+## Quick start
 
-### Разработка
+### Development
 
 ```bash
-# Создать .env файл для dev окружения
+# Create the .env file for the dev environment
 cat > infra/.env << EOF
 POSTGRES_PASSWORD=devpassword
 EOF
 
-# Запустить все сервисы в dev режиме
+# Start all services in dev mode
 make dev
 
-# Или с пересборкой
+# Or rebuild first
 make dev-build
 ```
 
-После запуска:
+Once it is up:
 - Frontend: http://localhost:4321
 - Backend API: http://localhost:8000
-- API Docs: http://localhost:8000/docs
+- API docs: http://localhost:8000/docs
 - PostgreSQL: localhost:5432
 
 ### Production
 
 ```bash
-# Установить production переменные окружения
+# Set the production environment variables
 cat > infra/.env << EOF
 POSTGRES_PASSWORD=<secure-password>
 POSTGRES_DB=personal_site
@@ -54,192 +54,165 @@ POSTGRES_USER=postgres
 BACKEND_CORS_ORIGINS=https://your-domain.example
 EOF
 
-# Собрать и запустить
+# Build and start
 make build
 make start
 ```
 
-## Основные команды
+## Main commands
 
 ```bash
-make help              # Показать все доступные команды
+make help              # List all available commands
 
 # Docker Compose
-make dev               # Запустить dev окружение
-make build             # Собрать все сервисы
-make start             # Запустить production
-make stop              # Остановить все
-make clean             # Остановить и удалить volumes
-make logs              # Логи всех сервисов
+make dev               # Start the dev environment
+make build             # Build all services
+make start             # Start production
+make stop              # Stop everything
+make clean             # Stop and remove volumes
+make logs              # Logs of all services
 
 # Backend
-make backend-shell     # Открыть shell в backend контейнере
-make backend-migrate   # Применить миграции БД
-make backend-migration NAME="description"  # Создать новую миграцию
+make backend-shell     # Open a shell in the backend container
+make backend-migrate   # Apply database migrations
+make backend-migration NAME="description"  # Create a new migration
 
-# Тестирование (Docker-based)
-make test              # Запустить все тесты с coverage
-make test-unit         # Только unit тесты (SQLite)
-make test-integration  # Только integration тесты (PostgreSQL)
+# Tests (in Docker)
+make test              # All tests with coverage
+make test-unit         # Unit tests only (SQLite)
+make test-integration  # Integration tests only (PostgreSQL)
 
-# Качество кода (Docker-based)
-make lint              # Запустить линтер
-make format            # Форматировать код
-make typecheck         # Проверка типов
+# Code quality (in Docker)
+make lint              # Run the linter
+make format            # Format the code
+make typecheck         # Type checking
 
 # Pre-commit hooks
-make pre-commit-install  # Установить git hooks
+make pre-commit-install  # Install the git hooks
 
 # Frontend
-make frontend-shell    # Открыть shell в frontend контейнере
-make frontend-build    # Собрать frontend локально
-make frontend-lint     # Линтер
-
-# Все сервисы
-make test              # Запустить все тесты
-make lint              # Запустить все линтеры
-make format            # Форматировать весь код
+make frontend-shell    # Open a shell in the frontend container
+make frontend-build    # Build the frontend locally
+make frontend-lint     # Lint the frontend
 ```
 
-## Настройка окружения разработки
+## Development setup
 
-### Первичная настройка
+### First-time setup
 
 ```bash
-# 1. Клонировать репозиторий
-git clone <repo-url>
+# 1. Clone the repository
+git clone https://github.com/vladmesh/personal_site.git
 cd personal_site
 
-# 2. Установить git hooks (автоформат при коммите, проверки перед пушем)
+# 2. Install the git hooks (format on commit, checks before push)
 make pre-commit-install
 
-# 3. Создать .env файл
+# 3. Create the .env file
 cat > infra/.env << EOF
 POSTGRES_PASSWORD=devpassword
 EOF
 
-# 4. Запустить dev окружение
+# 4. Start the dev environment
 make dev
 ```
 
-### Git Hooks
+### Git hooks
 
-После установки через `make pre-commit-install`:
+After `make pre-commit-install`:
 
-- **Pre-commit**: Автоматически форматирует код (`ruff format`) и исправляет линты (`ruff check --fix`) при каждом коммите
-- **Pre-push**: Запускает линтер, type checker и все тесты в Docker перед пушем. Блокирует пуш если есть ошибки
+- **pre-commit** formats the code (`ruff format`) and fixes lint issues (`ruff check --fix`) on every commit.
+- **pre-push** runs the linter, the type checker and all tests in Docker, and blocks the push if anything fails.
 
-### Запуск тестов
+### Tests
 
-Все тесты запускаются в Docker, не требуют локального Python:
-
-```bash
-# Все тесты с coverage
-make test
-
-# Только unit тесты (быстрые, SQLite in-memory)
-make test-unit
-
-# Только integration тесты (реальный PostgreSQL + HTTP запросы)
-make test-integration
-```
-
-**Типы тестов:**
-- **Unit тесты**: Используют SQLite in-memory, быстрые, изолированные
-- **Integration тесты**: Поднимают реальный PostgreSQL, делают HTTP запросы к API
-
-### Проверка качества кода
+All tests run in Docker; no local Python is needed.
 
 ```bash
-# Линтер (ruff)
-make lint
-
-# Автоформат
-make format
-
-# Type checking (mypy)
-make typecheck
+make test              # All tests with coverage
+make test-unit         # Unit tests only (fast, in-memory SQLite)
+make test-integration  # Integration tests only (real PostgreSQL + HTTP requests)
 ```
 
-Все команды запускаются в Docker, не требуют локальной установки зависимостей.
+- **Unit tests** use in-memory SQLite: fast and isolated.
+- **Integration tests** start a real PostgreSQL and call the API over HTTP.
 
-## Сервисы
+### Code quality
+
+```bash
+make lint              # Linter (ruff)
+make format            # Auto-format
+make typecheck         # Type checking (mypy)
+```
+
+These commands also run in Docker and need no local dependencies.
+
+## Services
 
 ### Frontend
 
-Astro-приложение (RU/EN), теперь тянет профильные данные из backend API (`/api/v1/profile/full`).
+An Astro app in Russian and English that loads profile data from the backend API (`/api/v1/profile/full`).
 
-- **Технологии**: Astro, Tailwind CSS, TypeScript
-- **Порт (dev)**: 4321
-- **Документация**: [services/frontend/README.md](services/frontend/README.md)
+- **Stack**: Astro, Tailwind CSS, TypeScript
+- **Port (dev)**: 4321
+- **Docs**: [services/frontend/README.md](services/frontend/README.md)
 
 ### Backend
 
-REST API на FastAPI с асинхронным доступом к PostgreSQL.
+A FastAPI REST API with async access to PostgreSQL.
 
-- **Технологии**: FastAPI, SQLAlchemy 2.0 (async), Alembic, AsyncPG
-- **Порт (dev)**: 8000
-- **Документация**: [services/backend/README.md](services/backend/README.md)
+- **Stack**: FastAPI, SQLAlchemy 2.0 (async), Alembic, asyncpg
+- **Port (dev)**: 8000
+- **Docs**: [services/backend/README.md](services/backend/README.md)
 
-## Разработка
+## Development notes
 
-### Требования
+### Requirements
 
-- Docker и Docker Compose
-- (Опционально) Poetry для локальной разработки backend
-- (Опционально) Node.js 20+ для локальной разработки frontend
+- Docker and Docker Compose
+- (Optional) Poetry for local backend development
+- (Optional) Node.js 20+ for local frontend development
 
-### Структура веток
+### Branches
 
-- `main` - production ветка, автоматический деплой
-- `dev` - development ветка для интеграции фич
+`main` is the production branch: every push to it is deployed. Work goes through pull requests into `main`.
 
-### Добавление новой миграции
+### Adding a migration
 
 ```bash
-# 1. Обновить модели в services/backend/src/app/models/
-# 2. Создать миграцию
+# 1. Update the models in services/backend/src/app/models/
+# 2. Create the migration
 make backend-migration NAME="add user table"
-# 3. Применить миграцию
+# 3. Apply it
 make backend-migrate
 ```
 
-### CI/CD
+### CI
 
-GitHub Actions автоматически запускает при каждом push/PR:
+GitHub Actions runs on every push and pull request:
 
-**Lint Job:**
-- Ruff linter
-- MyPy type checking
+- **Lint**: ruff and mypy.
+- **Test** (after lint passes): unit tests (SQLite) and integration tests (PostgreSQL in Docker).
 
-**Test Job** (запускается после успешного lint):
-- Unit тесты (SQLite)
-- Integration тесты (PostgreSQL в Docker)
-
-Все проверки выполняются в Docker контейнерах для консистентности с локальным окружением.
-
-См. [.github/workflows/ci.yml](.github/workflows/ci.yml) для деталей.
-
+All checks run in Docker containers, the same as locally. See [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Deployment
 
-Push в `main` (или ручной `workflow_dispatch`) запускает workflow `Deploy`: CI → сборка образов в ghcr → деплой на VPS по SSH. См. [.github/workflows/deploy.yml](.github/workflows/deploy.yml).
+A push to `main` (or a manual `workflow_dispatch`) runs the `Deploy` workflow: CI → build images to ghcr → deploy to the VPS over SSH. See [.github/workflows/deploy.yml](.github/workflows/deploy.yml).
 
-Workflow кладёт на сервер стек [infra/docker-compose.tunnel.yml](infra/docker-compose.tunnel.yml) (`postgres + backend + frontend + caddy + cloudflared`) в `~/personal_site` пользователя деплоя и делает `docker compose pull backend frontend && docker compose up -d`. Портов наружу нет: вход только через Cloudflare Tunnel до внутреннего Caddy на `caddy:8080` ([infra/configs/Caddyfile.tunnel](infra/configs/Caddyfile.tunnel)). Миграции применяются автоматически при старте backend (`alembic upgrade head` в entrypoint).
+The workflow puts the [infra/docker-compose.tunnel.yml](infra/docker-compose.tunnel.yml) stack (`postgres + backend + frontend + caddy + cloudflared`) into `~/personal_site` of the deploy user and runs `docker compose pull backend frontend && docker compose up -d`. No ports are exposed: the only way in is a Cloudflare Tunnel to the internal Caddy at `caddy:8080` ([infra/configs/Caddyfile.tunnel](infra/configs/Caddyfile.tunnel)). Migrations run on backend start (`alembic upgrade head` in the entrypoint).
 
-Workflow рассчитан на чужой/общий хост: без `sudo`, Docker может быть rootless, никаких `prune`, ничего вне `~/personal_site`, и он **никогда не пишет `.env`** — это единственная копия пароля БД, хеша админа и токена туннеля. Если `.env` нет, деплой падает.
+The workflow is built for a shared host: no `sudo`, Docker may be rootless, no `prune`, nothing outside `~/personal_site`, and it **never writes `.env`**, which holds the only copy of the database password, the admin hash and the tunnel token. If `.env` is missing, the deploy fails.
 
-Альтернатива для отдельного VPS — [infra/docker-compose.prod.yml](infra/docker-compose.prod.yml), где Caddy сам держит 80/443 и получает Let's Encrypt сертификат; workflow его не использует.
+For a dedicated VPS there is [infra/docker-compose.prod.yml](infra/docker-compose.prod.yml), where Caddy itself serves 80/443 and gets a Let's Encrypt certificate; the workflow does not use it.
 
-Чтобы развернуть свой инстанс (форк):
+To run your own instance (a fork):
 
-1. **Cloudflare Tunnel**: создать туннель, public hostname `your-domain` (и `www`) → `http://caddy:8080`, взять его токен.
-2. **На сервере**: Docker с Compose v2 (rootless подходит), `~/personal_site/.env` (0600) с `POSTGRES_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (PBKDF2, `python -m app.security '<пароль>'`), `ADMIN_SECRET_KEY`, `SITE_DOMAIN`, `SITE_BRAND`, `TUNNEL_TOKEN`, `REGISTRY_OWNER`. Compose интерполирует `.env`, поэтому `$` в хеше пишется как `$$`.
-3. **GitHub**: environment `production` (deployment branches: `main`) с секретами `VPS_HOST`, `VPS_USER`, `VPS_SSH_PORT`, `VPS_SSH_KEY` (приватный ключ, публичная половина — в `~/.ssh/authorized_keys` пользователя, можно с `restrict`). Repo variable `SITE_DOMAIN` включает smoke-check `https://SITE_DOMAIN` после деплоя; `DEPLOY_DIR` переопределяет `personal_site`. `REGISTRY_OWNER` выводится из владельца репозитория (`github.repository_owner`); пакеты ghcr должны быть публичными — workflow не логинится в registry на сервере.
-4. Push в `main` → через несколько минут сайт живой на `https://your-domain`. Контент правится в админке `https://your-domain/admin`.
+1. **Cloudflare Tunnel**: create a tunnel with the public hostname `your-domain` (and `www`) → `http://caddy:8080` and take its token.
+2. **On the server**: Docker with Compose v2 (rootless is fine) and `~/personal_site/.env` (mode 0600) with `POSTGRES_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (PBKDF2, `python -m app.security '<password>'`), `ADMIN_SECRET_KEY`, `SITE_DOMAIN`, `SITE_BRAND`, `TUNNEL_TOKEN`, `REGISTRY_OWNER`. Compose interpolates `.env`, so write each `$` in the hash as `$$`.
+3. **GitHub**: an environment `production` (deployment branches: `main`) with the secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_PORT`, `VPS_SSH_KEY` (a private key; its public half goes into the user's `~/.ssh/authorized_keys`, `restrict` is fine). The repo variable `SITE_DOMAIN` turns on a smoke check of `https://SITE_DOMAIN` after the deploy; `DEPLOY_DIR` overrides `personal_site`. `REGISTRY_OWNER` comes from the repository owner (`github.repository_owner`); the ghcr packages must be public, because the workflow does not log in to the registry on the server.
+4. Push to `main`: a few minutes later the site is live at `https://your-domain`. Content is edited in the admin at `https://your-domain/admin`.
 
-Дорожная карта: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+## Roadmap
 
-## Дорожная карта
-
-См. [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) для планов развития проекта.
+See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
